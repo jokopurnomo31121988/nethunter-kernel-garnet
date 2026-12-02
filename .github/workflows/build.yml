@@ -1,7 +1,10 @@
-name: Build NetHunter GKI Kernel (Garnet)
+name: Build NetHunter GKI Kernel
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-kernel:
@@ -28,7 +31,6 @@ jobs:
           aosp-gcc: true
           nethunter: true
           nethunter-patch: true
-          kernelsu: true
           disable-lto: true
           anykernel3: true
           anykernel3-url: https://github.com
