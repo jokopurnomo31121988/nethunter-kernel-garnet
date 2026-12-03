@@ -21,12 +21,9 @@ jobs:
           sudo apt-get install -y git curl python3 build-essential bc bison flex libssl-dev libelf-dev dwarves cpio zip unzip rsync wget clang lld llvm
 
       - name: 3. Clone Kernel GKI 5.10 & NetHunter Builder
-        env:
-          KERNEL_REPO: "https://googlesource.com"
-          NH_REPO: "https://gitlab.com"
         run: |
-          git clone --depth=1 -b android12-5.10-lts "$KERNEL_REPO" kernel
-          git clone --depth=1 "$NH_REPO" nh-builder
+          git clone --depth=1 -b android12-5.10-lts https://googlesource.com kernel
+          git clone --depth=1 https://gitlab.com nh-builder
 
       - name: 4. Apply NetHunter Patches & Configs
         run: |
@@ -58,13 +55,13 @@ jobs:
         run: |
           cd kernel
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 gki_defconfig
+          ./scripts/config --file out/.config -d TRIM_UNUSED_KSYMS -d MODULE_SIG -d MODULE_SIG_ALL
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) Image
 
       - name: 6. Package with AnyKernel3
-        env:
-          AK3_REPO: "https://github.com"
         run: |
-          git clone --depth=1 "$AK3_REPO" AnyKernel3
+          git clone --depth=1 https://github.com
           cp kernel/out/arch/arm64/boot/Image AnyKernel3/Image
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
