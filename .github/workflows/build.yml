@@ -41,7 +41,7 @@ jobs:
           export CROSS_COMPILE=aarch64-linux-gnu-
           export CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
           make O=out CC=clang LLVM=1 LLVM_IAS=1 gki_defconfig
-          ./scripts/config --file out/.config -d TRIM_UNUSED_KSYMS -d MODULE_SIG -d MODULE_SIG_ALL -d WERROR
+          ./scripts/config --file out/.config -d TRIM_UNUSED_KSYMS -d MODULE_SIG -d MODULE_SIG_ALL -d WERROR -d LTO_CLANG_THIN -d LTO_CLANG_FULL -e LTO_NONE
           make O=out CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
           make O=out CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-error" -j$(nproc) Image
 
