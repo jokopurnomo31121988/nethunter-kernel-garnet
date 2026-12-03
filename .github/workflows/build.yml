@@ -1,4 +1,4 @@
-name: Build NetHunter GKI Kernel
+name: Build NetHunter GKI 5.10 (Garnet)
 
 on:
   workflow_dispatch:
@@ -7,31 +7,70 @@ permissions:
   contents: write
 
 jobs:
-  build-kernel:
+  build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Maximize Build Space
-        uses: easimon/maximize-build-space@master
-        with:
-          root-reserve-mb: 4096
-          swap-size-mb: 4096
-          remove-dotnet: 'true'
-          remove-android: 'true'
-          remove-haskell: 'true'
+      - name: 1. Free Up Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
 
-      - name: Build GKI 5.10 NetHunter Kernel
-        uses: dabao1955/kernel_build_action@main
+      - name: 2. Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 build-essential bc bison flex libssl-dev libelf-dev dwarves cpio zip unzip rsync wget clang lld llvm
+
+      - name: 3. Clone Kernel GKI 5.10 & NetHunter Builder
+        run: |
+          git clone --depth=1 -b android12-5.10-lts https://googlesource.com kernel
+          git clone --depth=1 https://gitlab.com nh-builder
+
+      - name: 4. Apply NetHunter Patches & Configs
+        run: |
+          cd kernel
+          # Terapkan patch Wi-Fi injection jika tersedia
+          if [ -f ../nh-builder/patches/5.10/add-wifi-injection-5.10.patch ]; then
+            patch -p1 < ../nh-builder/patches/5.10/add-wifi-injection-5.10.patch || true
+          fi
+          
+          # Tambahkan konfigurasi NetHunter ke gki_defconfig
+          cat << 'EOF' >> arch/arm64/configs/gki_defconfig
+          CONFIG_MAC80211=y
+          CONFIG_MAC80211_MESH=y
+          CONFIG_CFG80211=y
+          CONFIG_CFG80211_WEXT=y
+          CONFIG_WIRELESS_EXT=y
+          CONFIG_WEXT_PRIV=y
+          CONFIG_USB_NET_DRIVERS=y
+          CONFIG_USB_RTL8152=y
+          CONFIG_USB_USBNET=y
+          CONFIG_ATH9K_HTC=y
+          CONFIG_RTL8187=y
+          CONFIG_RT2800USB=y
+          CONFIG_USB_CONFIGFS_HID=y
+          CONFIG_HID_GENERIC=y
+          CONFIG_UHID=y
+          CONFIG_BT_HCIBTUSB=y
+          EOF
+
+      - name: 5. Compile Kernel (Clang)
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 gki_defconfig
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) Image
+
+      - name: 6. Package with AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com
+          cp kernel/out/arch/arm64/boot/Image AnyKernel3/Image
+          cd AnyKernel3
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
+          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=boot;/g' anykernel.sh
+          sed -i 's/is_slot_device=0;/is_slot_device=1;/g' anykernel.sh
+          zip -r9 ../NetHunter-Kernel-Garnet-5.10.zip * -x .git README.md *placeholder
+
+      - name: 7. Upload Kernel ZIP
+        uses: actions/upload-artifact@v4
         with:
-          kernel-url: https://googlesource.com
-          kernel-branch: android12-5.10-lts
-          config: gki_defconfig
-          arch: arm64
-          aosp-clang: true
-          aosp-clang-version: r416183b
-          aosp-gcc: true
-          nethunter: true
-          nethunter-patch: true
-          disable-lto: true
-          anykernel3: true
-          anykernel3-url: https://github.com
-          release: true
+          name: NetHunter-Kernel-Garnet-5.10
+          path: NetHunter-Kernel-Garnet-5.10.zip
