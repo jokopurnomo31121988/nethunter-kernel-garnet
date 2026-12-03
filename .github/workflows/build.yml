@@ -21,19 +21,20 @@ jobs:
           sudo apt-get install -y git curl python3 build-essential bc bison flex libssl-dev libelf-dev dwarves cpio zip unzip rsync wget clang lld llvm
 
       - name: 3. Clone Kernel GKI 5.10 & NetHunter Builder
+        env:
+          KERNEL_REPO: "https://googlesource.com"
+          NH_REPO: "https://gitlab.com"
         run: |
-          git clone --depth=1 -b android12-5.10-lts https://googlesource.com kernel
-          git clone --depth=1 https://gitlab.com nh-builder
+          git clone --depth=1 -b android12-5.10-lts "$KERNEL_REPO" kernel
+          git clone --depth=1 "$NH_REPO" nh-builder
 
       - name: 4. Apply NetHunter Patches & Configs
         run: |
           cd kernel
-          # Terapkan patch Wi-Fi injection jika tersedia
           if [ -f ../nh-builder/patches/5.10/add-wifi-injection-5.10.patch ]; then
             patch -p1 < ../nh-builder/patches/5.10/add-wifi-injection-5.10.patch || true
           fi
           
-          # Tambahkan konfigurasi NetHunter ke gki_defconfig
           cat << 'EOF' >> arch/arm64/configs/gki_defconfig
           CONFIG_MAC80211=y
           CONFIG_MAC80211_MESH=y
@@ -60,8 +61,10 @@ jobs:
           make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) Image
 
       - name: 6. Package with AnyKernel3
+        env:
+          AK3_REPO: "https://github.com"
         run: |
-          git clone --depth=1 https://github.com
+          git clone --depth=1 "$AK3_REPO" AnyKernel3
           cp kernel/out/arch/arm64/boot/Image AnyKernel3/Image
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
