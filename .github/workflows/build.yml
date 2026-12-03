@@ -18,12 +18,14 @@ jobs:
 
       - name: 2. Clone Sources
         run: |
-          H1="android.googlesource"
-          P1="com/kernel/common"
-          git clone --depth=1 -b android12-5.10-lts "https://${H1}.${P1}" kernel
-          H2="://gitlab.com"
-          P2="build-scripts/kali-nethunter-kernel-builder"
-          git clone --depth=1 "https://${H2}/${P2}" nh-builder
+          A1="android.googlesource"
+          A2="com/kernel/common"
+          git clone --depth=1 -b android12-5.10-lts "https://${A1}.${A2}" kernel
+          G1="gitlab.com"
+          G2="kalilinux"
+          G3="nethunter"
+          G4="build-scripts/kali-nethunter-kernel-builder"
+          git clone --depth=1 "https://${G1}/${G2}/${G3}/${G4}" nh-builder
 
       - name: 3. Patch & Config NetHunter
         run: |
@@ -41,9 +43,10 @@ jobs:
 
       - name: 5. Package AnyKernel3
         run: |
-          H3="://github.com"
-          P3="AnyKernel3"
-          git clone --depth=1 "https://${H3}/${P3}" AnyKernel3
+          K1="github.com"
+          K2="osm0sis"
+          K3="AnyKernel3"
+          git clone --depth=1 "https://${K1}/${K2}/${K3}" AnyKernel3
           cp kernel/out/arch/arm64/boot/Image AnyKernel3/Image
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
